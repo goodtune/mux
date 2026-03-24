@@ -7,6 +7,7 @@ import {
   getArgsAfterSplice,
   isCommandAvailable,
   isElectronLaunchArg,
+  isHeadlessEnvironment,
 } from "./argv";
 
 describe("CLI_GLOBAL_FLAGS", () => {
@@ -192,6 +193,37 @@ describe("isElectronLaunchArg", () => {
   test("returns false for undefined subcommand in packaged mode", () => {
     const env = detectCliEnvironment({ electron: "33.0.0" }, undefined);
     expect(isElectronLaunchArg(undefined, env)).toBe(false);
+  });
+});
+
+describe("isHeadlessEnvironment", () => {
+  test("returns false on macOS regardless of DISPLAY", () => {
+    expect(isHeadlessEnvironment("darwin", {})).toBe(false);
+    expect(isHeadlessEnvironment("darwin", { DISPLAY: ":0" })).toBe(false);
+  });
+
+  test("returns false on Windows regardless of DISPLAY", () => {
+    expect(isHeadlessEnvironment("win32", {})).toBe(false);
+  });
+
+  test("returns true on Linux with no display server", () => {
+    expect(isHeadlessEnvironment("linux", {})).toBe(true);
+  });
+
+  test("returns false on Linux with X11 DISPLAY", () => {
+    expect(isHeadlessEnvironment("linux", { DISPLAY: ":0" })).toBe(false);
+  });
+
+  test("returns false on Linux with WAYLAND_DISPLAY", () => {
+    expect(isHeadlessEnvironment("linux", { WAYLAND_DISPLAY: "wayland-0" })).toBe(false);
+  });
+
+  test("MUX_HEADLESS=1 forces headless even with DISPLAY", () => {
+    expect(isHeadlessEnvironment("linux", { MUX_HEADLESS: "1", DISPLAY: ":0" })).toBe(true);
+  });
+
+  test("MUX_HEADLESS=0 forces desktop even without DISPLAY", () => {
+    expect(isHeadlessEnvironment("linux", { MUX_HEADLESS: "0" })).toBe(false);
   });
 });
 

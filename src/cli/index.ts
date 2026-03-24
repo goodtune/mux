@@ -32,6 +32,7 @@ import {
   getSubcommand,
   isCommandAvailable,
   isElectronLaunchArg,
+  isHeadlessEnvironment,
 } from "./argv";
 
 const env = detectCliEnvironment();
@@ -79,7 +80,17 @@ if (subcommand === "run") {
     console.error("Download from: https://github.com/coder/mux/releases");
     process.exit(1);
   }
-  launchDesktop();
+
+  if (isHeadlessEnvironment()) {
+    // No display server available — fall back to server mode so the
+    // packaged binary is usable as a systemd service or Docker container.
+    console.log("No display server detected. Starting in server mode.");
+    console.log("Set MUX_HEADLESS=0 to force desktop mode (e.g. with Xvfb).");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("./server");
+  } else {
+    launchDesktop();
+  }
 } else {
   // No subcommand (non-Electron), flags (--help, --version), or unknown commands
   const program = new Command();

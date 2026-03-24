@@ -1,0 +1,32 @@
+# Headless mode test compose configuration.
+#
+# Verify the fix:
+#   docker compose -f docker-compose.headless-test.yml up mux-headless
+#
+# Demonstrate the crash (forces desktop mode without a display):
+#   docker compose -f docker-compose.headless-test.yml run mux-headless-crash
+
+services:
+  # Headless mode: auto-detects no display and falls back to server mode
+  mux-headless:
+    build:
+      context: .
+      dockerfile: Dockerfile.headless
+    container_name: mux-headless
+    ports:
+      - "3000:3000"
+    volumes:
+      - mux-headless-data:/root/.mux
+    restart: unless-stopped
+
+  # Crash demo: forces desktop mode (MUX_HEADLESS=0) to show the core dump
+  mux-headless-crash:
+    build:
+      context: .
+      dockerfile: Dockerfile.headless
+    container_name: mux-headless-crash
+    environment:
+      - MUX_HEADLESS=0
+
+volumes:
+  mux-headless-data:

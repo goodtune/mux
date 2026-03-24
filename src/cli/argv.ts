@@ -108,6 +108,26 @@ export function isElectronLaunchArg(
 }
 
 /**
+ * Detect whether the current environment is headless (no display server).
+ * When true, the Electron desktop app should fall back to server mode
+ * instead of crashing with a core dump.
+ *
+ * Override with MUX_HEADLESS=1 (force headless) or MUX_HEADLESS=0 (force desktop, e.g. Xvfb).
+ */
+export function isHeadlessEnvironment(
+  platform: string = process.platform,
+  env: Record<string, string | undefined> = process.env as Record<string, string | undefined>
+): boolean {
+  // Only relevant on Linux — macOS and Windows always have display servers
+  if (platform !== "linux") return false;
+  // Explicit override via environment variable
+  if (env.MUX_HEADLESS === "1") return true;
+  if (env.MUX_HEADLESS === "0") return false;
+  // Auto-detect: no X11 and no Wayland means no GUI
+  return !env.DISPLAY && !env.WAYLAND_DISPLAY;
+}
+
+/**
  * Check if a command is available in the current environment.
  * - "run" requires bun/node - it's not bundled in Electron.
  * - "desktop" only works when running inside Electron runtime.
